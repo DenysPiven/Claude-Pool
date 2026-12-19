@@ -171,16 +171,22 @@ final class Collector {
                 since = h.stateSince
                 last = h.lastEventAt
                 agents = h.agents.count
+                var stopped = false
                 if let d {
-                    // Claude's own status wins when it changed after the last hook event
-                    // (missed hooks, interrupts, wake-ups from background tasks).
+                    // Claude's own status wins over hooks it missed: wake-ups from background
+                    // tasks, and interrupts. Stopping a turn sends no Stop hook (but may still send
+                    // a late PostToolUseFailure), so an idle chat that hooks call working/question
+                    // for a few seconds was stopped. Its subagents were stopped with it.
                     if d.busy, state != .working, state != .question, d.statusAt > h.lastEventAt + 2 {
                         state = .working; detail = nil; since = d.statusAt
-                    } else if !d.busy, state == .working, d.statusAt > h.lastEventAt + 2 {
-                        state = .idle; detail = "Stopped"; since = d.statusAt
+                    } else if !d.busy, state == .working || state == .question,
+                              d.statusAt > h.stateSince - 1, now - d.statusAt > 2.5 {
+                        state = .idle; detail = "Stopped"; since = max(d.statusAt, h.lastEventAt)
+                        agents = 0
+                        stopped = true
                     }
                 }
-                if state == .done || state == .idle, agents > 0 || (h.bgUntil ?? 0) > now {
+                if !stopped, state == .done || state == .idle, agents > 0 || (h.bgUntil ?? 0) > now {
                     state = .background
                     detail = agents > 0 ? "\(agents) agent\(agents == 1 ? "" : "s") still running" : "Background task running"
                 }
