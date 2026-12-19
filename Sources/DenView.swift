@@ -41,13 +41,15 @@ final class Actor {
     }
 
     var minis: Int { min(info.agents, 3) }
-    var slotWidth: CGFloat { 112 }
+    var slotWidth: CGFloat { CGFloat(Settings.shared.spacing) }
+    /// Beyond the max number of floors: not drawn, counted in "+N".
+    var overflow = false
 }
 
 final class DenView: NSView {
     static let s: CGFloat = 3
     static let miniS: CGFloat = 1.25
-    static let rowHeight: CGFloat = 100
+    static var rowHeight: CGFloat { CGFloat(Settings.shared.floorHeight) }
     static let gravity: CGFloat = 2600
 
     var onOpen: ((CrabInfo) -> Void)?
@@ -127,9 +129,9 @@ final class DenView: NSView {
             a.leaving = true
             a.held = false
         }
-        let before = "\(floors)"
+        let before = "\(floors)\(overflowCount)"
         layout(localHost: localHost)
-        if "\(floors)" != before { needsDisplay = true }
+        if "\(floors)\(overflowCount)" != before { needsDisplay = true }
         if !populated {
             for a in actors.values { a.x = a.homeX }
             populated = true
@@ -178,7 +180,15 @@ final class DenView: NSView {
             closeFloor()
             row += 1
         }
+        let maxFloors = max(1, cfg.maxFloors)
+        overflowCount = 0
+        for a in live {
+            a.overflow = a.row >= maxFloors
+            if a.overflow { overflowCount += 1; a.hitRect = .zero; a.drawRect = .zero }
+        }
+        floors.removeAll { $0.row >= maxFloors }
     }
+    private var overflowCount = 0
 
     private func drawFloors() {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
@@ -334,12 +344,17 @@ final class DenView: NSView {
         let s = Self.s
 
         drawFloors()
+        if overflowCount > 0, let top = floors.max(by: { $0.row < $1.row }) {
+            let y = floorY - CGFloat(top.row) * Self.rowHeight - 40
+            let x = isLeft ? top.maxX + 6 : top.minX - 30
+            drawText("+\(overflowCount)", at: CGPoint(x: x, y: y), font: bigFont, color: .white, shadow: true)
+        }
 
         let ordered = actors.values.sorted { l, r in
             if l.held != r.held { return r.held }
             return (l.row, l.seq) > (r.row, r.seq)
         }
-        for a in ordered {
+        for a in ordered where !a.overflow || a.held || a.airborne {
             let by = baseY(a)
             let ay = by - a.alt
             let name = animName(a, now: now)
@@ -569,7 +584,7 @@ final class DenView: NSView {
     // MARK: Interaction
 
     func actor(at pt: CGPoint) -> Actor? {
-        actors.values.filter { !$0.leaving && $0.hitRect.contains(pt) }
+        actors.values.filter { !$0.leaving && !$0.overflow && $0.hitRect.contains(pt) }
             .max { l, r in (l.held ? 1 : 0, -l.row, l.seq) < (r.held ? 1 : 0, -r.row, r.seq) }
     }
 

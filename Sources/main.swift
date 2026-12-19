@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.collectionBehavior = [.fullScreenAuxiliary, .ignoresCycle]
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
+        panel.alphaValue = CGFloat(Settings.shared.opacity)
         den = DenView(frame: .zero)
         den.onOpen = { [weak self] in self?.open($0) }
         den.onSeen = { [weak self] in self?.markSeen($0) }
@@ -53,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
             self.collector.showAllIdle = Settings.shared.showIdleChats
+            self.panel.alphaValue = CGFloat(Settings.shared.opacity)
             self.placePanel()
             self.scheduleRelocate(after: 0)
         }
@@ -163,7 +165,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let cmd = try? String(contentsOf: cmdFile, encoding: .utf8) {
             try? FileManager.default.removeItem(at: cmdFile)
             let parts = cmd.split(separator: " ").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
-            if parts.count == 2, parts[0] == "remove-demo" {
+            if parts.first == "settings" {
+                SettingsWindow.show()
+            } else if parts.count == 2, parts[0] == "remove-demo" {
                 for c in current where c.id.hasPrefix("demo-") { collector.remove(c) }
             } else if parts.count == 2, parts[0] == "seen" {
                 collector.ack(parts[1])
@@ -318,6 +322,11 @@ if args.count > 1 {
         try? task.run()
         task.waitUntilExit()
         exit(task.terminationStatus)
+    case "settings":
+        // Ask the running app to open its Settings window.
+        Paths.ensure(Paths.base)
+        try? "settings".write(to: Paths.base.appendingPathComponent("demo-command"), atomically: true, encoding: .utf8)
+        exit(0)
     case "dump":
         let c = Collector()
         let enc = JSONEncoder()

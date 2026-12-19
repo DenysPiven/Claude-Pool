@@ -31,6 +31,10 @@ final class Settings: ObservableObject {
     /// Overall size multiplier.
     @Published var size: Double { didSet { save(size, "size") } }
     @Published var perFloor: Int { didSet { save(perFloor, "perFloor") } }
+    @Published var maxFloors: Int { didSet { save(maxFloors, "maxFloors") } }
+    @Published var floorHeight: Double { didSet { save(floorHeight, "floorHeight") } }
+    @Published var spacing: Double { didSet { save(spacing, "spacing") } }
+    @Published var opacity: Double { didSet { save(opacity, "opacity") } }
     @Published var showSubagents: Bool { didSet { save(showSubagents, "showSubagents") } }
     @Published var showShelves: Bool { didSet { save(showShelves, "showShelves") } }
     @Published var showBubbles: Bool { didSet { save(showBubbles, "showBubbles") } }
@@ -43,6 +47,10 @@ final class Settings: ObservableObject {
         edgeOffset = d.object(forKey: "edgeOffset") as? Double ?? 0
         size = d.object(forKey: "size") as? Double ?? 1
         perFloor = d.object(forKey: "perFloor") as? Int ?? 3
+        maxFloors = d.object(forKey: "maxFloors") as? Int ?? 10
+        floorHeight = d.object(forKey: "floorHeight") as? Double ?? 100
+        spacing = d.object(forKey: "spacing") as? Double ?? 112
+        opacity = d.object(forKey: "opacity") as? Double ?? 1
         showSubagents = d.object(forKey: "showSubagents") as? Bool ?? true
         showShelves = d.object(forKey: "showShelves") as? Bool ?? true
         showBubbles = d.object(forKey: "showBubbles") as? Bool ?? true
@@ -61,6 +69,10 @@ final class Settings: ObservableObject {
         edgeOffset = 0
         size = 1
         perFloor = 3
+        maxFloors = 10
+        floorHeight = 100
+        spacing = 112
+        opacity = 1
     }
 }
 
@@ -82,9 +94,15 @@ struct SettingsView: View {
                 slider(s.corner.isTop ? "Distance from top" : "Distance from bottom",
                        value: $s.edgeOffset, range: 0...400, unit: "pt")
                 slider("Size", value: $s.size, range: 0.6...1.6, step: 0.1, format: "%.1f×")
+            }
+            Section("House") {
                 Stepper("Crabs per floor: \(s.perFloor)", value: $s.perFloor, in: 1...8)
+                Stepper("Max floors: \(s.maxFloors)  (the rest show as +N)", value: $s.maxFloors, in: 1...10)
+                slider("Floor height", value: $s.floorHeight, range: 70...180, step: 5, unit: "pt")
+                slider("Space between crabs", value: $s.spacing, range: 70...200, step: 5, unit: "pt")
             }
             Section("Look") {
+                slider("Opacity", value: $s.opacity, range: 0.3...1, step: 0.05, format: "%.2f")
                 Toggle("Show subagents on the crab's back", isOn: $s.showSubagents)
                 Toggle("Show bubbles (?, done!, zZ)", isOn: $s.showBubbles)
                 Toggle("Show floor shelves", isOn: $s.showShelves)
@@ -105,14 +123,14 @@ struct SettingsView: View {
                 if let hookError { Text(hookError).foregroundStyle(.red).font(.caption) }
             }
             HStack {
-                Button("Reset placement") { s.resetLayout() }
+                Button("Reset layout") { s.resetLayout() }
                 Spacer()
                 Text("Tidepool \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
                     .foregroundStyle(.secondary).font(.caption)
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440)
+        .frame(width: 460, height: 720)
     }
 
     private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>,

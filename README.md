@@ -49,12 +49,13 @@ Only the Xcode command line tools are needed (`xcode-select --install`).
 
 ## Settings
 
-Menu bar crab → **Settings…** (or right-click any crab):
+Menu bar crab → **Settings…** (or right-click any crab, or run `Tidepool settings`):
 
 - **Corner** — bottom right, bottom left, top right, top left
 - **Distance from side / from bottom** — move the house away from buttons, the Dock or a sidebar
 - **Size** — 0.6× … 1.6×
-- **Crabs per floor**
+- **Crabs per floor**, **max floors** (the rest are counted as `+N`), **floor height**, **space between crabs**
+- **Opacity**
 - Show subagents, bubbles, floor shelves
 - Only on the desktop where Claude is open
 - Show idle chats that never finished a task
