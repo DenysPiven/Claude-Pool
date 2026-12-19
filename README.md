@@ -49,7 +49,7 @@ Only the Xcode command line tools are needed (`xcode-select --install`).
 
 ## Settings
 
-Menu bar crab → **Settings…** (or right-click any crab, or run `Claude-Pool settings`):
+Menu bar crab → **Settings…** (or right-click any crab):
 
 - **Corner** — bottom right, bottom left, top right, top left
 - **Distance from side / from bottom** — move the house away from buttons, the Dock or a sidebar
@@ -93,10 +93,7 @@ on separate floors. To use another shared folder (Dropbox, a network share…), 
 ~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool dump             # print what it sees
 ~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool install-hooks
 ~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool uninstall-hooks
-zsh ~/Applications/Claude-Pool.app/Contents/Resources/showcase.sh       # 90-second demo of every animation
 ```
-
-The showcase hides your real chats while it runs, so it is safe to screen-record.
 
 ## Uninstall
 

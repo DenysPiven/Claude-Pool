@@ -161,20 +161,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func refresh(force: Bool) {
         let now = Date().timeIntervalSince1970
         lastCollect = now
-        let cmdFile = Paths.base.appendingPathComponent("demo-command")
-        if let cmd = try? String(contentsOf: cmdFile, encoding: .utf8) {
-            try? FileManager.default.removeItem(at: cmdFile)
-            let parts = cmd.split(separator: " ").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
-            if parts.count == 2, parts[0] == "corner", let c = Int(parts[1]).flatMap(Corner.init(rawValue:)) {
-                Settings.shared.corner = c
-            } else if parts.first == "settings" {
-                SettingsWindow.show()
-            } else if parts.count == 2, parts[0] == "remove-demo" {
-                for c in current where c.id.hasPrefix("demo-") { collector.remove(c) }
-            } else if parts.count == 2, parts[0] == "seen" {
-                collector.ack(parts[1])
-            } else if parts.count == 2 { den.demo(parts[0], id: parts[1]) }
-        }
         let local = collector.collectLocal()
         collector.publish(local)
         if force || now - lastRemote >= 3 {
@@ -192,10 +178,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         all.removeAll { collector.isRemoved($0) }
-        // Showcase mode: only the demo crabs, so a recording shows nothing private.
-        if FileManager.default.fileExists(atPath: Paths.base.appendingPathComponent("showcase").path) {
-            all.removeAll { !$0.id.hasPrefix("demo-") }
-        }
         current = all
         den.setCrabs(crabsVisible ? all : [], localHost: collector.hostId)
         updateStatusTitle()
@@ -315,19 +297,6 @@ if args.count > 1 {
         SpriteLibrary.load()
         print("original:", SpriteLibrary.usingOriginal)
         for (k, v) in SpriteLibrary.anims.sorted(by: { $0.key < $1.key }) { print(k, v.w, v.h, v.frames.count, v.ax, v.ay, v.top) }
-        exit(0)
-    case "showcase":
-        guard let script = Bundle.main.path(forResource: "showcase", ofType: "sh") else { print("showcase.sh missing"); exit(1) }
-        let task = Process()
-        task.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        task.arguments = [script] + args.dropFirst(2)
-        try? task.run()
-        task.waitUntilExit()
-        exit(task.terminationStatus)
-    case "settings":
-        // Ask the running app to open its Settings window.
-        Paths.ensure(Paths.base)
-        try? "settings".write(to: Paths.base.appendingPathComponent("demo-command"), atomically: true, encoding: .utf8)
         exit(0)
     case "dump":
         let c = Collector()

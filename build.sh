@@ -23,7 +23,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
-mkdir -p "$APP/Contents/Resources" && cp showcase.sh "$APP/Contents/Resources/showcase.sh"
 codesign --force -s - "$APP"
 if [[ "$1" == "--install" ]]; then
   mkdir -p ~/Applications

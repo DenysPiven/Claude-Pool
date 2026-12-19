@@ -720,26 +720,6 @@ final class DenView: NSView {
         a.chute = false
     }
 
-    /// Demo hooks driven by ~/.claudepool/demo-command.
-    func demo(_ verb: String, id: String) {
-        guard let a = actors.values.first(where: { $0.info.id == id }) else { return }
-        let ground = CGFloat(a.row) * Self.rowHeight
-        a.airborne = true
-        a.chute = false
-        a.held = false
-        switch verb {
-        case "throw":
-            a.noChute = false
-            a.alt = ground; a.vx = isLeft ? 420 : -420; a.vy = 1100
-        case "drop":
-            a.noChute = true
-            a.x = isLeft ? min(bounds.width - 60, a.homeX + 220) : max(60, a.homeX - 220)
-            a.alt = ground + 460; a.vx = 0; a.vy = 0
-        default:
-            a.airborne = false
-        }
-    }
-
     override func rightMouseDown(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
         guard let a = actor(at: pt) else { return }
