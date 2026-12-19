@@ -19,7 +19,7 @@ enum Corner: Int, CaseIterable, Identifiable {
 /// User preferences, stored in UserDefaults. Any change posts `Settings.changed`.
 final class Settings: ObservableObject {
     static let shared = Settings()
-    static let changed = Notification.Name("TidepoolSettingsChanged")
+    static let changed = Notification.Name("ClaudepoolSettingsChanged")
 
     private let d = UserDefaults.standard
 
@@ -125,7 +125,7 @@ struct SettingsView: View {
             HStack {
                 Button("Reset layout") { s.resetLayout() }
                 Spacer()
-                Text("Tidepool \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                Text("Claudepool \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
                     .foregroundStyle(.secondary).font(.caption)
             }
         }
@@ -161,7 +161,7 @@ final class SettingsWindow {
     static func show() {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
-            w.title = "Tidepool Settings"
+            w.title = "Claudepool Settings"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.center()
@@ -179,7 +179,7 @@ enum LaunchAgent {
         let fm = FileManager.default
         if !on { try? fm.removeItem(at: Paths.launchAgent); return }
         let plist: [String: Any] = [
-            "Label": "com.local.tidepool",
+            "Label": "com.local.claudepool",
             "ProgramArguments": [Bundle.main.executablePath ?? ""],
             "RunAtLoad": true,
             "ProcessType": "Interactive",

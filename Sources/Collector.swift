@@ -74,7 +74,7 @@ final class Collector {
     }
 
     /// Machine label without the owner's name: "Alex's MacBook Pro" -> "MacBook Pro".
-    /// Override with {"machineName": "..."} in ~/.tidepool/config.json.
+    /// Override with {"machineName": "..."} in ~/.claudepool/config.json.
     static func machineLabel() -> String {
         if let d = try? Data(contentsOf: Paths.configFile),
            let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],

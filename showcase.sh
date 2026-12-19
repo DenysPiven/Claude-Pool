@@ -1,25 +1,25 @@
 #!/bin/zsh
-# Tidepool showcase for screen recordings (~90 s). Only demo crabs are shown while it runs.
-H="$(cd "$(dirname "$0")/../MacOS" && pwd)/Tidepool"
+# Claudepool showcase for screen recordings (~90 s). Only demo crabs are shown while it runs.
+H="$(cd "$(dirname "$0")/../MacOS" && pwd)/Claudepool"
 ev()     { echo "{\"session_id\":\"$1\",\"hook_event_name\":\"$2\",\"cwd\":\"/demo/$1\"$3}" | "$H" hook; }
 prompt() { ev "$1" UserPromptSubmit ",\"prompt\":\"$2\""; }
-cmd()    { echo "$1 $2" > ~/.tidepool/demo-command; sleep 1.2; }
+cmd()    { echo "$1 $2" > ~/.claudepool/demo-command; sleep 1.2; }
 step()   { echo "▸ $1"; }
 clean()  {
-  rm -f ~/.tidepool/sessions/demo-* ~/.tidepool/demo-command
+  rm -f ~/.claudepool/sessions/demo-* ~/.claudepool/demo-command
   python3 - <<'PY'
 import json, os
 for f in ['kept.json', 'acks.json', 'removed.json']:
-    p = os.path.expanduser('~/.tidepool/' + f)
+    p = os.path.expanduser('~/.claudepool/' + f)
     if os.path.exists(p):
         d = json.load(open(p))
         json.dump({k: v for k, v in d.items() if 'demo-' not in k}, open(p, 'w'))
 PY
 }
 
-pkill -x Tidepool; sleep 0.6
+pkill -x Claudepool; sleep 0.6
 clean
-touch ~/.tidepool/showcase
+touch ~/.claudepool/showcase
 
 prompt demo-1-work   "Refactor the payment service"
 prompt demo-2-agents "Audit every API endpoint"
@@ -31,7 +31,7 @@ prompt demo-5-bg     "Render the launch video";   ev demo-5-bg SubagentStart ',"
 prompt demo-6-sleep  "Fix the login bug";         ev demo-6-sleep Stop
 python3 -c "
 import json,os,time
-p=os.path.expanduser('~/.tidepool/acks.json'); a=json.load(open(p)) if os.path.exists(p) else {}
+p=os.path.expanduser('~/.claudepool/acks.json'); a=json.load(open(p)) if os.path.exists(p) else {}
 a['demo-6-sleep']=time.time()+2; json.dump(a,open(p,'w'))"
 
 open "$(dirname "$H")/../.."
@@ -56,5 +56,5 @@ step "opened chats fall asleep"; cmd seen demo-4-done; cmd seen demo-2-agents; c
 step "everyone leaves"; cmd remove-demo all; sleep 7
 
 clean
-rm -f ~/.tidepool/showcase
+rm -f ~/.claudepool/showcase
 step "done"

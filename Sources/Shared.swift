@@ -5,7 +5,7 @@ import Darwin
 
 enum Paths {
     static let home = FileManager.default.homeDirectoryForCurrentUser
-    static let base = home.appendingPathComponent(".tidepool", isDirectory: true)
+    static let base = home.appendingPathComponent(".claudepool", isDirectory: true)
     static let hookDir = base.appendingPathComponent("sessions", isDirectory: true)
     static let acksFile = base.appendingPathComponent("acks.json")
     static let keptFile = base.appendingPathComponent("kept.json")
@@ -14,10 +14,10 @@ enum Paths {
     static let hostIdFile = base.appendingPathComponent("host-id")
     static let claudeSessions = home.appendingPathComponent(".claude/sessions", isDirectory: true)
     static let claudeSettings = home.appendingPathComponent(".claude/settings.json")
-    static let launchAgent = home.appendingPathComponent("Library/LaunchAgents/com.local.tidepool.plist")
+    static let launchAgent = home.appendingPathComponent("Library/LaunchAgents/com.local.claudepool.plist")
 
     /// Shared folder every machine writes its snapshot to. iCloud Drive by default,
-    /// override with {"syncDir": "..."} in ~/.tidepool/config.json.
+    /// override with {"syncDir": "..."} in ~/.claudepool/config.json.
     static let syncDir: URL = {
         if let d = try? Data(contentsOf: configFile),
            let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
@@ -26,7 +26,7 @@ enum Paths {
         }
         let icloud = home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
         if FileManager.default.fileExists(atPath: icloud.path) {
-            return icloud.appendingPathComponent("Tidepool", isDirectory: true)
+            return icloud.appendingPathComponent("Claudepool", isDirectory: true)
         }
         return base.appendingPathComponent("sync", isDirectory: true)
     }()
@@ -196,8 +196,8 @@ enum HookInstaller {
         "PermissionRequest", "Notification", "Stop", "SubagentStart", "SubagentStop", "SessionEnd",
     ]
     static let toolEvents: Set<String> = ["PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest"]
-    static let marker = "Tidepool"
-    static let legacyMarkers = ["CrabDen"]
+    static let marker = "Claudepool"
+    static let legacyMarkers = ["CrabDen", "Tidepool"]
 
     static func command(exe: String) -> String {
         "[ -x '\(exe)' ] && '\(exe)' hook || true"
@@ -213,7 +213,7 @@ enum HookInstaller {
         let fm = FileManager.default
         if fm.fileExists(atPath: Paths.claudeSettings.path) {
             let backup = Paths.claudeSettings.deletingLastPathComponent()
-                .appendingPathComponent("settings.json.tidepool-backup")
+                .appendingPathComponent("settings.json.claudepool-backup")
             try? fm.removeItem(at: backup)
             try? fm.copyItem(at: Paths.claudeSettings, to: backup)
         }
@@ -235,6 +235,19 @@ enum HookInstaller {
             if !kept.isEmpty { out[ev] = kept }
         }
         return out
+    }
+
+    /// Hooks left by an older build of the app (previous names).
+    static func hasLegacy() -> Bool {
+        guard let hooks = load()["hooks"] as? [String: Any] else { return false }
+        return hooks.values.contains { v in
+            (v as? [[String: Any]])?.contains { g in
+                (g["hooks"] as? [[String: Any]])?.contains { h in
+                    let c = h["command"] as? String ?? ""
+                    return !c.contains(marker) && legacyMarkers.contains { c.contains($0) }
+                } ?? false
+            } ?? false
+        }
     }
 
     static func isInstalled() -> Bool {

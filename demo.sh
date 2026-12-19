@@ -1,15 +1,15 @@
 #!/bin/zsh
 # Live demo: fake chats walk through every state, one crab is thrown, one is dropped.
 # Usage: ./demo.sh [screenshot-dir]
-H=~/Applications/Tidepool.app/Contents/MacOS/Tidepool
+H=~/Applications/Claudepool.app/Contents/MacOS/Claudepool
 SHOTS=$1
 ev() { echo "{\"session_id\":\"$1\",\"hook_event_name\":\"$2\",\"cwd\":\"/demo/$1\"$3}" | $H hook; }
 prompt() { ev $1 UserPromptSubmit ",\"prompt\":\"$2\""; }
-cmd() { echo "$1 $2" > ~/.tidepool/demo-command; }
+cmd() { echo "$1 $2" > ~/.claudepool/demo-command; }
 shot() { [[ -n $SHOTS ]] && screencapture -x -R 0,560,1512,422 "$SHOTS/$1.png"; }
 say() { echo "[$(date +%S)s] $1"; }
 
-pkill -x Tidepool; sleep 0.5
+pkill -x Claudepool; sleep 0.5
 prompt demo-work   "Demo · working at the laptop"
 prompt demo-agents "Demo · working with 4 subagents"
 for i in 1 2 3 4; do ev demo-agents SubagentStart ",\"agent_id\":\"sa$i\""; done
@@ -24,12 +24,12 @@ prompt demo-sleep  "Demo · seen, now sleeping"
 ev demo-sleep Stop
 python3 - <<'EOF'
 import json, os, time
-p = os.path.expanduser('~/.tidepool/acks.json')
+p = os.path.expanduser('~/.claudepool/acks.json')
 a = json.load(open(p)) if os.path.exists(p) else {}
 a['demo-sleep'] = time.time() + 2
 json.dump(a, open(p, 'w'))
 EOF
-open ~/Applications/Tidepool.app
+open ~/Applications/Claudepool.app
 say "crabs pop in: laptop, subagents, question, done, background, sleeping"; sleep 5; shot 1-states
 
 prompt demo-new "Demo · new chat walks in"
@@ -51,15 +51,15 @@ ev demo-bg SubagentStop ',"agent_id":"bg1"'
 say "background agent finished -> done"; sleep 6; shot 7-end
 
 say "cleaning up demo crabs"
-pkill -x Tidepool; sleep 0.5
-rm -f ~/.tidepool/sessions/demo-*
+pkill -x Claudepool; sleep 0.5
+rm -f ~/.claudepool/sessions/demo-*
 python3 - <<'EOF'
 import json, os
 for f in ['kept.json', 'acks.json']:
-    p = os.path.expanduser('~/.tidepool/' + f)
+    p = os.path.expanduser('~/.claudepool/' + f)
     if os.path.exists(p):
         d = json.load(open(p)); d = {k: v for k, v in d.items() if not k.startswith('demo-')}
         json.dump(d, open(p, 'w'))
 EOF
-open ~/Applications/Tidepool.app
+open ~/Applications/Claudepool.app
 say "done"

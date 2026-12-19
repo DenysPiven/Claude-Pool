@@ -290,7 +290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSWorkspace.shared.open(Paths.syncDir)
         })
         menu.addItem(.separator())
-        menu.addItem(ClosureItem("Quit Tidepool", key: "q") { NSApp.terminate(nil) })
+        menu.addItem(ClosureItem("Quit Claudepool", key: "q") { NSApp.terminate(nil) })
     }
 }
 
@@ -344,6 +344,7 @@ if let bid = Bundle.main.bundleIdentifier,
     exit(0)
 }
 
+Migration.run()
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate

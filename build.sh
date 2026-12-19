@@ -1,21 +1,21 @@
 #!/bin/zsh
-# Builds a universal "Tidepool.app" into ./build and installs it to ~/Applications.
+# Builds a universal "Claudepool.app" into ./build and installs it to ~/Applications.
 set -e
 cd "$(dirname "$0")"
-APP="build/Tidepool.app"
+APP="build/Claudepool.app"
 rm -rf build && mkdir -p "$APP/Contents/MacOS"
 for arch in arm64 x86_64; do
-  swiftc -O -swift-version 5 -target $arch-apple-macos13 -o build/Tidepool-$arch Sources/*.swift
+  swiftc -O -swift-version 5 -target $arch-apple-macos13 -o build/Claudepool-$arch Sources/*.swift
 done
-lipo -create build/Tidepool-arm64 build/Tidepool-x86_64 -output "$APP/Contents/MacOS/Tidepool"
-rm build/Tidepool-*
+lipo -create build/Claudepool-arm64 build/Claudepool-x86_64 -output "$APP/Contents/MacOS/Claudepool"
+rm build/Claudepool-*
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleIdentifier</key><string>com.local.tidepool</string>
-  <key>CFBundleName</key><string>Tidepool</string>
-  <key>CFBundleExecutable</key><string>Tidepool</string>
+  <key>CFBundleIdentifier</key><string>com.local.claudepool</string>
+  <key>CFBundleName</key><string>Claudepool</string>
+  <key>CFBundleExecutable</key><string>Claudepool</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.1</string>
   <key>CFBundleVersion</key><string>2</string>
@@ -27,8 +27,8 @@ mkdir -p "$APP/Contents/Resources" && cp showcase.sh "$APP/Contents/Resources/sh
 codesign --force -s - "$APP"
 if [[ "$1" == "--install" ]]; then
   mkdir -p ~/Applications
-  pkill -x Tidepool || true; pkill -x CrabDen || true
-  rm -rf ~/Applications/"Tidepool.app"
+  pkill -x Claudepool || true; pkill -x CrabDen || true
+  rm -rf ~/Applications/"Claudepool.app"
   cp -R "$APP" ~/Applications/
-  echo "Installed to ~/Applications/Tidepool.app"
+  echo "Installed to ~/Applications/Claudepool.app"
 fi

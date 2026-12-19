@@ -642,7 +642,7 @@ final class DenView: NSView {
         a.chute = false
     }
 
-    /// Demo hooks driven by ~/.tidepool/demo-command.
+    /// Demo hooks driven by ~/.claudepool/demo-command.
     func demo(_ verb: String, id: String) {
         guard let a = actors.values.first(where: { $0.info.id == id }) else { return }
         let ground = CGFloat(a.row) * Self.rowHeight
