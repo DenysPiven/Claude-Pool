@@ -2,9 +2,15 @@
 
 **Your Claude Code chats as little pixel crabs living in the corner of your Mac screen.**
 
+<p align="center"><img src="docs/demo.gif" width="608" alt="Claude-Pool crabs working, asking, finishing, flying and growing"></p>
+
+**Typing while working · subagents on its back · `?` for questions · `done!` when finished · meditating on background tasks · asleep when seen · hover to see the chat · click to open it · drag & throw (parachute home) · jetpack between corners · floors of crabs · any corner, size, spacing, opacity · only on the desktop where Claude is open**
+
 Every chat in the Claude desktop app (Code tab) or the Claude Code CLI gets its own crab.
 At a glance you see which chats are working, which one is waiting for your answer,
 which one is done — and how many subagents each of them is running.
+
+<p align="center"><img src="docs/states.png" width="420" alt="All crab states"></p>
 
 | State | What the crab does |
 |---|---|
