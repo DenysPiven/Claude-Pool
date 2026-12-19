@@ -79,7 +79,7 @@ Menu bar crab → **Settings…** (or right-click any crab):
   to know names and whether a chat is still busy.
 - **Opening chats** uses the desktop app's `claude://code/continue?session=…` link.
 - **Sprites.** The crab animations are read at runtime from your own installed Claude app.
-  No artwork is shipped in this repository; if the Claude app is missing, a simple built-in crab is drawn instead.
+  The app ships no sprite data (the pictures in `docs/` are screenshots); if the Claude app is missing, a simple built-in crab is drawn instead.
 - **Private.** Everything stays on your Mac. No network, no analytics.
 
 ### Several Macs (optional)
