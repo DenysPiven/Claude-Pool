@@ -1,4 +1,4 @@
-# Claudepool
+# Claude-Pool
 
 **Your Claude Code chats as little pixel crabs living in the corner of your Mac screen.**
 
@@ -25,11 +25,11 @@ which one is done — and how many subagents each of them is running.
 
 ## Install
 
-1. Download `Claudepool.zip` from the [latest release](../../releases/latest) and unzip it.
-2. Move `Claudepool.app` to `~/Applications` (or `/Applications`).
+1. Download `Claude-Pool.zip` from the [latest release](../../releases/latest) and unzip it.
+2. Move `Claude-Pool.app` to `~/Applications` (or `/Applications`).
 3. The app is ad-hoc signed, not notarized. On first launch either right-click → **Open**, or run:
    ```bash
-   xattr -dr com.apple.quarantine ~/Applications/Claudepool.app
+   xattr -dr com.apple.quarantine ~/Applications/Claude-Pool.app
    ```
 4. Open it. A crab icon appears in the menu bar. Open **Settings…** and press **Install** next to *Claude Code hooks*.
 5. New and resumed chats show up as crabs right away.
@@ -39,17 +39,17 @@ Requires macOS 13+ and the Claude desktop app and/or Claude Code. Works on Apple
 ### Build from source
 
 ```bash
-git clone https://github.com/DenysPiven/Claudepool.git
-cd Claudepool
+git clone https://github.com/DenysPiven/Claude-Pool.git
+cd Claude-Pool
 ./build.sh --install        # builds a universal app into ~/Applications
-open ~/Applications/Claudepool.app
+open ~/Applications/Claude-Pool.app
 ```
 
 Only the Xcode command line tools are needed (`xcode-select --install`).
 
 ## Settings
 
-Menu bar crab → **Settings…** (or right-click any crab, or run `Claudepool settings`):
+Menu bar crab → **Settings…** (or right-click any crab, or run `Claude-Pool settings`):
 
 - **Corner** — bottom right, bottom left, top right, top left
 - **Distance from side / from bottom** — move the house away from buttons, the Dock or a sidebar
@@ -64,10 +64,10 @@ Menu bar crab → **Settings…** (or right-click any crab, or run `Claudepool s
 
 ## How it works
 
-- **Hooks.** Claudepool adds small hook entries to `~/.claude/settings.json`
+- **Hooks.** Claude-Pool adds small hook entries to `~/.claude/settings.json`
   (`UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `Notification`, `Stop`,
   `SubagentStart`, `SubagentStop`, `SessionStart`, `SessionEnd`).
-  Each hook runs `Claudepool hook`, which writes one tiny JSON file per chat to `~/.claudepool/sessions/`.
+  Each hook runs `Claude-Pool hook`, which writes one tiny JSON file per chat to `~/.claudepool/sessions/`.
   A backup (`settings.json.claudepool-backup`) is saved next to it before each change; **Remove** in Settings takes the hooks out again.
 - **Live sessions.** It also reads `~/.claude/sessions/*.json` that Claude writes for running chats,
   to know names and whether a chat is still busy.
@@ -79,7 +79,7 @@ Menu bar crab → **Settings…** (or right-click any crab, or run `Claudepool s
 ### Several Macs (optional)
 
 Each Mac writes a snapshot of its crabs to a sync folder — by default
-`iCloud Drive/Claudepool`. Macs on the same iCloud account then show each other's crabs
+`iCloud Drive/Claude-Pool`. Macs on the same iCloud account then show each other's crabs
 on separate floors. To use another shared folder (Dropbox, a network share…), create
 `~/.claudepool/config.json`:
 
@@ -90,17 +90,17 @@ on separate floors. To use another shared folder (Dropbox, a network share…), 
 ### Command line
 
 ```bash
-~/Applications/Claudepool.app/Contents/MacOS/Claudepool dump             # print what it sees
-~/Applications/Claudepool.app/Contents/MacOS/Claudepool install-hooks
-~/Applications/Claudepool.app/Contents/MacOS/Claudepool uninstall-hooks
-zsh ~/Applications/Claudepool.app/Contents/Resources/showcase.sh       # 90-second demo of every animation
+~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool dump             # print what it sees
+~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool install-hooks
+~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool uninstall-hooks
+zsh ~/Applications/Claude-Pool.app/Contents/Resources/showcase.sh       # 90-second demo of every animation
 ```
 
 The showcase hides your real chats while it runs, so it is safe to screen-record.
 
 ## Uninstall
 
-Settings → *Claude Code hooks* → **Remove**, quit Claudepool, then delete the app and `~/.claudepool`.
+Settings → *Claude Code hooks* → **Remove**, quit Claude-Pool, then delete the app and `~/.claudepool`.
 
 ---
 

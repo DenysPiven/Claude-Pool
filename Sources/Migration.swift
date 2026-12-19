@@ -1,6 +1,6 @@
 import Foundation
 
-/// One-time upgrade from the app's previous name, Tidepool.
+/// One-time upgrade from the app's previous names, Tidepool and Claudepool.
 enum Migration {
     static func run() {
         let fm = FileManager.default
@@ -38,9 +38,11 @@ enum Migration {
         }
 
         // Sync folder in iCloud Drive.
-        let oldSync = Paths.syncDir.deletingLastPathComponent().appendingPathComponent("Tidepool", isDirectory: true)
-        if fm.fileExists(atPath: oldSync.path), !fm.fileExists(atPath: Paths.syncDir.path) {
-            try? fm.moveItem(at: oldSync, to: Paths.syncDir)
+        for name in ["Claudepool", "Tidepool"] {
+            let oldSync = Paths.syncDir.deletingLastPathComponent().appendingPathComponent(name, isDirectory: true)
+            if fm.fileExists(atPath: oldSync.path), !fm.fileExists(atPath: Paths.syncDir.path) {
+                try? fm.moveItem(at: oldSync, to: Paths.syncDir)
+            }
         }
 
         // Hooks still pointing at the old app.
@@ -50,9 +52,11 @@ enum Migration {
 
         // The old app bundle.
         for dir in [home.appendingPathComponent("Applications"), URL(fileURLWithPath: "/Applications")] {
-            let old = dir.appendingPathComponent("Tidepool.app")
-            if fm.fileExists(atPath: old.appendingPathComponent("Contents/MacOS/Tidepool").path) {
-                try? fm.removeItem(at: old)
+            for name in ["Tidepool", "Claudepool"] {
+                let old = dir.appendingPathComponent(name + ".app")
+                if fm.fileExists(atPath: old.appendingPathComponent("Contents/MacOS/" + name).path) {
+                    try? fm.removeItem(at: old)
+                }
             }
         }
     }

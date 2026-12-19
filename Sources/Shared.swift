@@ -26,7 +26,7 @@ enum Paths {
         }
         let icloud = home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
         if FileManager.default.fileExists(atPath: icloud.path) {
-            return icloud.appendingPathComponent("Claudepool", isDirectory: true)
+            return icloud.appendingPathComponent("Claude-Pool", isDirectory: true)
         }
         return base.appendingPathComponent("sync", isDirectory: true)
     }()
@@ -196,8 +196,8 @@ enum HookInstaller {
         "PermissionRequest", "Notification", "Stop", "SubagentStart", "SubagentStop", "SessionEnd",
     ]
     static let toolEvents: Set<String> = ["PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest"]
-    static let marker = "Claudepool"
-    static let legacyMarkers = ["CrabDen", "Tidepool"]
+    static let marker = "Claude-Pool"
+    static let legacyMarkers = ["CrabDen", "Tidepool", "Claudepool"]
 
     static func command(exe: String) -> String {
         "[ -x '\(exe)' ] && '\(exe)' hook || true"

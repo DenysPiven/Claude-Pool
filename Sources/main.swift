@@ -292,7 +292,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSWorkspace.shared.open(Paths.syncDir)
         })
         menu.addItem(.separator())
-        menu.addItem(ClosureItem("Quit Claudepool", key: "q") { NSApp.terminate(nil) })
+        menu.addItem(ClosureItem("Quit Claude-Pool", key: "q") { NSApp.terminate(nil) })
     }
 }
 

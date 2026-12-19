@@ -19,7 +19,7 @@ enum Corner: Int, CaseIterable, Identifiable {
 /// User preferences, stored in UserDefaults. Any change posts `Settings.changed`.
 final class Settings: ObservableObject {
     static let shared = Settings()
-    static let changed = Notification.Name("ClaudepoolSettingsChanged")
+    static let changed = Notification.Name("ClaudePoolSettingsChanged")
 
     private let d = UserDefaults.standard
 
@@ -125,7 +125,7 @@ struct SettingsView: View {
             HStack {
                 Button("Reset layout") { s.resetLayout() }
                 Spacer()
-                Text("Claudepool \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                Text("Claude-Pool \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
                     .foregroundStyle(.secondary).font(.caption)
             }
         }
@@ -161,7 +161,7 @@ final class SettingsWindow {
     static func show() {
         if window == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
-            w.title = "Claudepool Settings"
+            w.title = "Claude-Pool Settings"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.center()

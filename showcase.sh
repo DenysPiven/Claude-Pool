@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Claudepool showcase for screen recordings (~90 s). Only demo crabs are shown while it runs.
-H="$(cd "$(dirname "$0")/../MacOS" && pwd)/Claudepool"
+# Claude-Pool showcase for screen recordings (~90 s). Only demo crabs are shown while it runs.
+H="$(cd "$(dirname "$0")/../MacOS" && pwd)/Claude-Pool"
 ev()     { echo "{\"session_id\":\"$1\",\"hook_event_name\":\"$2\",\"cwd\":\"/demo/$1\"$3}" | "$H" hook; }
 prompt() { ev "$1" UserPromptSubmit ",\"prompt\":\"$2\""; }
 cmd()    { echo "$1 $2" > ~/.claudepool/demo-command; sleep 1.2; }
@@ -17,7 +17,7 @@ for f in ['kept.json', 'acks.json', 'removed.json']:
 PY
 }
 
-pkill -x Claudepool; sleep 0.6
+pkill -x Claude-Pool; sleep 0.6
 clean
 touch ~/.claudepool/showcase
 
