@@ -23,6 +23,12 @@ final class Actor {
     var chute = false
     var chuteT: Double = 0
     var noChute = false
+    /// Flying up to a higher floor on a jetpack (corner moved up).
+    var jet = false
+    /// Moving between corners: faster parachute, no bounce.
+    var transit = false
+    /// Last drawn feet position, to keep crabs in place when the layout moves.
+    var screenY: CGFloat?
     var rot: CGFloat = 0
     var dizzyUntil: Double = 0
 
@@ -130,7 +136,10 @@ final class DenView: NSView {
             a.held = false
         }
         let before = "\(floors)\(overflowCount)"
+        let cornerChanged = lastCorner != nil && lastCorner != cfg.corner
+        lastCorner = cfg.corner
         layout(localHost: localHost)
+        if cornerChanged { flyToNewHome(now: now) }
         if "\(floors)\(overflowCount)" != before { needsDisplay = true }
         if !populated {
             for a in actors.values { a.x = a.homeX }
@@ -189,6 +198,27 @@ final class DenView: NSView {
         floors.removeAll { $0.row >= maxFloors }
     }
     private var overflowCount = 0
+    private var lastCorner: Corner?
+
+    /// The corner changed: every crab keeps its spot on screen and travels to its new floor:
+    /// down on a parachute, up on a jetpack, sideways on foot.
+    private func flyToNewHome(now: Double) {
+        for a in actors.values where !a.leaving && !a.held {
+            guard let y = a.screenY else { continue }
+            let alt = floorY - y
+            let ground = CGFloat(a.row) * Self.rowHeight
+            a.vx = 0; a.vy = 0; a.rot = 0
+            if alt > ground + 20 {
+                a.airborne = true; a.alt = alt
+                a.chute = true; a.chuteT = now + a.phase; a.transit = true; a.jet = false
+            } else if alt < ground - 20 {
+                a.airborne = true; a.alt = alt
+                a.jet = true; a.chute = false; a.transit = true
+            } else {
+                a.airborne = false; a.alt = 0
+            }
+        }
+    }
 
     private func drawFloors() {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
@@ -244,12 +274,27 @@ final class DenView: NSView {
     /// Thrown: a short flight, then a parachute carries the crab back to its spot.
     private func stepPhysics(_ a: Actor, dt: CGFloat, now: Double) {
         let ground = CGFloat(a.row) * Self.rowHeight
+        if a.jet {
+            // jetpack: climb to the floor, steer toward home, settle gently
+            let wantVy = max(-200, min(340, (ground + 6 - a.alt) * 2.5 + 40))
+            a.vy += (wantVy - a.vy) * min(1, dt * 4)
+            let wantVx = max(-320, min(320, (a.homeX - a.x) * 1.6))
+            a.vx += (wantVx - a.vx) * min(1, dt * 3)
+            a.rot = max(-0.25, min(0.25, -a.vx / 1400))
+            a.x += a.vx * dt
+            a.alt += a.vy * dt
+            if a.alt >= ground, abs(a.homeX - a.x) < 6 {
+                a.airborne = false; a.jet = false; a.transit = false
+                a.alt = 0; a.vx = 0; a.vy = 0; a.rot = 0; a.x = a.homeX
+            }
+            return
+        }
         if !a.chute, !a.noChute, a.vy < 0, a.alt > ground + 50 { a.chute = true; a.chuteT = now }
         if a.chute {
             // drift toward home, sink slowly, sway a little
             let want = max(-260, min(260, (a.homeX - a.x) * 1.2))
             a.vx += (want - a.vx) * min(1, dt * 3)
-            a.vy += (-95 - a.vy) * min(1, dt * 4)
+            a.vy += ((a.transit ? -260 : -95) - a.vy) * min(1, dt * 4)
             a.rot = CGFloat(sin((now - a.chuteT) * 2.2)) * 0.12
         } else {
             a.vy -= Self.gravity * dt
@@ -274,6 +319,7 @@ final class DenView: NSView {
             a.airborne = false
             a.chute = false
             a.noChute = false
+            a.transit = false
             a.alt = 0
             a.vy = 0
             a.vx = 0
@@ -357,6 +403,7 @@ final class DenView: NSView {
         for a in ordered where !a.overflow || a.held || a.airborne {
             let by = baseY(a)
             let ay = by - a.alt
+            a.screenY = ay
             let name = animName(a, now: now)
             if name != a.animName { a.animName = name; a.animStart = now }
             let anim = SpriteLibrary.get(name)
@@ -383,6 +430,7 @@ final class DenView: NSView {
 
             let walkMirror = name == "CrabWalking" ? false : (name == "Excited" && a.vx < 0)
             if a.chute { drawParachute(ctx, x: a.x, y: ay - 16 * s, rot: a.rot) }
+            if a.jet { drawJetpack(ctx, x: a.x, feetY: ay - hop, now: now) }
             let img = frameImage(anim, name: name, t: now - a.animStart)
             drawAnim(ctx, anim, image: img, x: a.x, y: ay - hop, scale: s, rot: a.rot, mirror: walkMirror)
 
@@ -423,10 +471,38 @@ final class DenView: NSView {
             let hitTop = min(ay - 16 * s - 8, minisTop)
             a.hitRect = CGRect(x: minX, y: hitTop, width: 80, height: ay + 2 - hitTop)
             let top = min(headY - 44, ay - 160)
-            a.drawRect = CGRect(x: minX - 30, y: top, width: a.x + 110 - (minX - 30), height: by + 10 - top)
+            // ay is below `by` while a crab flies up to a higher floor, so cover both (plus the smoke trail)
+            let bottom = max(by, ay) + (a.jet ? 90 : 10)
+            a.drawRect = CGRect(x: minX - 30, y: top, width: a.x + 110 - (minX - 30), height: bottom - top)
         }
 
         if let h = hovered, actors[h.key] != nil, !isDragging { drawTooltip(h) }
+    }
+
+    /// Pixel jetpack strapped to the crab's back, with a flickering flame.
+    private func drawJetpack(_ ctx: CGContext, x: CGFloat, feetY: CGFloat, now: Double) {
+        let p = Self.s
+        let left = x - 11 * p, top = feetY - 13 * p
+        ctx.setFillColor(CGColor(srgbRed: 0.42, green: 0.45, blue: 0.5, alpha: 1))
+        ctx.fill(CGRect(x: left, y: top, width: 4 * p, height: 8 * p))
+        ctx.setFillColor(CGColor(srgbRed: 0.62, green: 0.66, blue: 0.72, alpha: 1))
+        ctx.fill(CGRect(x: left, y: top, width: 4 * p, height: p))
+        ctx.fill(CGRect(x: left + p, y: top + 8 * p, width: 2 * p, height: p))
+        let flick = Int(now * 18) % 3
+        let flame = CGFloat(3 + flick)
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 0.55, blue: 0.15, alpha: 1))
+        ctx.fill(CGRect(x: left + p * 0.5, y: top + 9 * p, width: 3 * p, height: flame * p))
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 0.9, blue: 0.35, alpha: 1))
+        ctx.fill(CGRect(x: left + p, y: top + 9 * p, width: 2 * p, height: (flame - 1.5) * p))
+        // smoke puffs drifting down behind the flame
+        for i in 0..<4 {
+            let k = (now * 1.6 + Double(i) * 0.25).truncatingRemainder(dividingBy: 1)
+            let size = (2 + 3 * k) * Double(p)
+            let cy = top + 14 * p + CGFloat(k) * 22 * p
+            let cx = left + 2 * p + CGFloat(sin(Double(i) * 2.1 + now * 3)) * 2 * p
+            ctx.setFillColor(CGColor(gray: 0.85, alpha: CGFloat(0.55 * (1 - k))))
+            ctx.fill(CGRect(x: cx - CGFloat(size) / 2, y: cy, width: CGFloat(size), height: CGFloat(size)))
+        }
     }
 
     /// Pixel parachute: striped canopy with strings down to the crab's arms.
@@ -591,6 +667,8 @@ final class DenView: NSView {
     override func mouseDown(with event: NSEvent) {
         let pt = convert(event.locationInWindow, from: nil)
         guard let a = actor(at: pt) else { return }
+        a.jet = false
+        a.transit = false
         pressed = a
         pressPoint = pt
         grabOffset = CGPoint(x: pt.x - a.x, y: pt.y - (baseY(a) - a.alt))

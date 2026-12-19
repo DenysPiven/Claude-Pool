@@ -165,7 +165,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let cmd = try? String(contentsOf: cmdFile, encoding: .utf8) {
             try? FileManager.default.removeItem(at: cmdFile)
             let parts = cmd.split(separator: " ").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
-            if parts.first == "settings" {
+            if parts.count == 2, parts[0] == "corner", let c = Int(parts[1]).flatMap(Corner.init(rawValue:)) {
+                Settings.shared.corner = c
+            } else if parts.first == "settings" {
                 SettingsWindow.show()
             } else if parts.count == 2, parts[0] == "remove-demo" {
                 for c in current where c.id.hasPrefix("demo-") { collector.remove(c) }
