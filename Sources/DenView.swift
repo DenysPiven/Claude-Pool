@@ -748,12 +748,14 @@ final class DenView: NSView {
         title.isEnabled = false
         menu.addItem(title)
         menu.addItem(.separator())
-        if a.isLocal { menu.addItem(ClosureItem("Open chat") { [weak self] in self?.onOpen?(a.info) }) }
-        if a.info.state == .done { menu.addItem(ClosureItem("Mark as seen") { [weak self] in self?.onSeen?(a.info) }) }
+        if a.isLocal {
+            menu.addItem(ClosureItem("Open chat") { [weak self] in self?.onOpen?(a.info) })
+        } else if a.info.state == .done {
+            menu.addItem(ClosureItem("Mark as seen") { [weak self] in self?.onSeen?(a.info) })
+        }
+        menu.addItem(ClosureItem("Settings…") { [weak self] in self?.onSettings?() })
         menu.addItem(.separator())
         menu.addItem(ClosureItem("Remove") { [weak self] in self?.onRemove?(a.info) })
-        menu.addItem(.separator())
-        menu.addItem(ClosureItem("Settings…") { [weak self] in self?.onSettings?() })
         NSMenu.popUpContextMenu(menu, with: event, for: self)
     }
 
