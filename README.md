@@ -63,6 +63,7 @@ Menu bar crab → **Settings…** (or right-click any crab):
 - Show subagents, bubbles, floor shelves
 - Only on the desktop where Claude is open
 - Show idle chats that never finished a task
+- Hide while a video plays in Claude
 - Launch at login
 - Install / remove the Claude Code hooks
 
