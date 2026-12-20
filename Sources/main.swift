@@ -1,4 +1,5 @@
 import AppKit
+import IOKit.pwr_mgt
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var panel: NSPanel!
@@ -54,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(forName: Settings.changed, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
             self.collector.showAllIdle = Settings.shared.showIdleChats
-            self.panel.alphaValue = CGFloat(Settings.shared.opacity)
+            self.applyAlpha()
             self.placePanel()
             self.scheduleRelocate(after: 0)
         }
@@ -62,6 +63,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         refresh(force: true)
         let timer = Timer(timeInterval: 1.0 / 24, repeats: true) { [weak self] _ in self?.frame() }
         RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private var lastVideoCheck = 0.0
+    private var videoHidden = false
+
+    private func applyAlpha(animated: Bool = false) {
+        let target = videoHidden ? 0 : CGFloat(Settings.shared.opacity)
+        guard animated else { panel.alphaValue = target; return }
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.35
+            panel.animator().alphaValue = target
+        }
+    }
+
+    /// True while Claude keeps the display awake for a playing video (Chromium's "Video Wake Lock").
+    static func claudePlaysVideo() -> Bool {
+        let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: "com.anthropic.claudefordesktop")
+            .map { Int($0.processIdentifier) })
+        guard !pids.isEmpty else { return false }
+        var raw: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsByProcess(&raw) == kIOReturnSuccess,
+              let dict = raw?.takeRetainedValue() as? [NSNumber: [[String: Any]]] else { return false }
+        for (pid, list) in dict where pids.contains(pid.intValue) {
+            for a in list where (a["AssertionTrueType"] as? String) == "PreventUserIdleDisplaySleep" { return true }
+        }
+        return false
     }
 
     private var currentScreen: NSScreen?
@@ -146,8 +173,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastTick = now
         if now - lastCollect >= 1 { refresh(force: false) }
 
+        if now - lastVideoCheck >= 1 {
+            lastVideoCheck = now
+            let playing = Settings.shared.hideDuringVideo && Self.claudePlaysVideo()
+            if playing != videoHidden { videoHidden = playing; applyAlpha(animated: true) }
+        }
+
         guard crabsVisible, panelShown else { return }
         den.tick(dt: dt)
+        if videoHidden { panel.ignoresMouseEvents = true; return }
 
         // Click-through everywhere except over a crab.
         let mouse = NSEvent.mouseLocation

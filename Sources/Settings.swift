@@ -40,6 +40,7 @@ final class Settings: ObservableObject {
     @Published var showBubbles: Bool { didSet { save(showBubbles, "showBubbles") } }
     @Published var followClaude: Bool { didSet { save(followClaude, "followClaude") } }
     @Published var showIdleChats: Bool { didSet { save(showIdleChats, "showIdleChats") } }
+    @Published var hideDuringVideo: Bool { didSet { save(hideDuringVideo, "hideDuringVideo") } }
 
     private init() {
         corner = Corner(rawValue: d.object(forKey: "corner") as? Int ?? 0) ?? .bottomRight
@@ -56,6 +57,7 @@ final class Settings: ObservableObject {
         showBubbles = d.object(forKey: "showBubbles") as? Bool ?? true
         followClaude = d.object(forKey: "followClaude") as? Bool ?? true
         showIdleChats = d.object(forKey: "showIdleChats") as? Bool ?? false
+        hideDuringVideo = d.object(forKey: "hideDuringVideo") as? Bool ?? true
     }
 
     private func save(_ value: Any, _ key: String) {
@@ -110,6 +112,7 @@ struct SettingsView: View {
             Section("Behavior") {
                 Toggle("Only on the desktop where Claude is open", isOn: $s.followClaude)
                 Toggle("Show idle chats that never finished a task", isOn: $s.showIdleChats)
+                Toggle("Hide while a video plays in Claude", isOn: $s.hideDuringVideo)
                 Toggle("Launch at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { LaunchAgent.set($0) }
             }
