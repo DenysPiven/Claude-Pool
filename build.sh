@@ -23,7 +23,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
-codesign --force -s - "$APP"
+# A stable identity keeps macOS permissions (Accessibility) across rebuilds;
+# ad-hoc signatures change with every build. Falls back to ad-hoc when it is missing.
+SIGN_ID="Claude-Pool Local Signing"
+if security find-identity -p codesigning 2>/dev/null | grep -q "$SIGN_ID"; then
+    codesign --force -s "$SIGN_ID" "$APP"
+else
+    codesign --force -s - "$APP"
+fi
 if [[ "$1" == "--install" ]]; then
   mkdir -p ~/Applications
   pkill -x Claude-Pool || true; pkill -x Claudepool || true; pkill -x Tidepool || true
