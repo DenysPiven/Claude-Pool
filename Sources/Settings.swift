@@ -30,6 +30,8 @@ final class Settings: ObservableObject {
     @Published var edgeOffset: Double { didSet { save(edgeOffset, "edgeOffset") } }
     /// Overall size multiplier.
     @Published var size: Double { didSet { save(size, "size") } }
+    /// Actual drawing scale: 1× in the settings is 0.9 of the sprite's native size.
+    var zoom: Double { size * 0.9 }
     @Published var perFloor: Int { didSet { save(perFloor, "perFloor") } }
     @Published var maxFloors: Int { didSet { save(maxFloors, "maxFloors") } }
     @Published var floorHeight: Double { didSet { save(floorHeight, "floorHeight") } }

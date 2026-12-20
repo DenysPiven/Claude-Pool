@@ -176,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.setFrame(vf, display: true)
         den.frame = NSRect(origin: .zero, size: vf.size)
         // "Size" setting: the scene is drawn in scaled-down units, AppKit scales it up.
-        let z = CGFloat(max(0.5, Settings.shared.size))
+        let z = CGFloat(max(0.45, Settings.shared.zoom))
         den.setBoundsSize(NSSize(width: vf.width / z, height: vf.height / z))
         den.needsDisplay = true
         refresh(force: true)

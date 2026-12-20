@@ -95,8 +95,8 @@ final class DenView: NSView {
 
     private var cfg: Settings { Settings.shared }
     /// Settings offsets are in screen points; the view's bounds are scaled by `size`.
-    private var sideInset: CGFloat { 8 + CGFloat(cfg.sideOffset / cfg.size) }
-    private var edgeInset: CGFloat { CGFloat(cfg.edgeOffset / cfg.size) }
+    private var sideInset: CGFloat { 8 + CGFloat(cfg.sideOffset / cfg.zoom) }
+    private var edgeInset: CGFloat { CGFloat(cfg.edgeOffset / cfg.zoom) }
     private var isLeft: Bool { cfg.corner.isLeft }
     /// x for a distance measured from the chosen side edge.
     private func edgeX(_ d: CGFloat) -> CGFloat { isLeft ? sideInset + d : bounds.width - sideInset - d }
