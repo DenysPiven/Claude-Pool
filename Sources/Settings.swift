@@ -40,6 +40,7 @@ final class Settings: ObservableObject {
     @Published var showSubagents: Bool { didSet { save(showSubagents, "showSubagents") } }
     @Published var showShelves: Bool { didSet { save(showShelves, "showShelves") } }
     @Published var showBubbles: Bool { didSet { save(showBubbles, "showBubbles") } }
+    @Published var showLabels: Bool { didSet { save(showLabels, "showLabels") } }
     @Published var followClaude: Bool { didSet { save(followClaude, "followClaude") } }
     @Published var showIdleChats: Bool { didSet { save(showIdleChats, "showIdleChats") } }
     @Published var hideDuringVideo: Bool { didSet { save(hideDuringVideo, "hideFullscreenVideo") } }
@@ -57,6 +58,7 @@ final class Settings: ObservableObject {
         showSubagents = d.object(forKey: "showSubagents") as? Bool ?? true
         showShelves = d.object(forKey: "showShelves") as? Bool ?? true
         showBubbles = d.object(forKey: "showBubbles") as? Bool ?? true
+        showLabels = d.object(forKey: "showLabels") as? Bool ?? true
         followClaude = d.object(forKey: "followClaude") as? Bool ?? true
         showIdleChats = d.object(forKey: "showIdleChats") as? Bool ?? false
         hideDuringVideo = d.object(forKey: "hideFullscreenVideo") as? Bool ?? true
@@ -109,6 +111,7 @@ struct SettingsView: View {
                 slider("Opacity", value: $s.opacity, range: 0.3...1, step: 0.05, format: "%.2f")
                 Toggle("Show subagents on the crab's back", isOn: $s.showSubagents)
                 Toggle("Show bubbles (?, done!, zZ)", isOn: $s.showBubbles)
+                Toggle("Show chat labels (word + color)", isOn: $s.showLabels)
                 Toggle("Show floor shelves", isOn: $s.showShelves)
             }
             Section("Behavior") {

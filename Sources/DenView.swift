@@ -108,7 +108,7 @@ final class DenView: NSView {
             let top = floors.map(\.row).max() ?? 0
             return 24 + edgeInset + 130 + CGFloat(top) * Self.rowHeight
         }
-        return bounds.height - 18 - edgeInset
+        return bounds.height - (cfg.showLabels ? 30 : 18) - edgeInset
     }
     var busy: Bool { isDragging || pressed != nil }
 
@@ -434,6 +434,8 @@ final class DenView: NSView {
             let img = frameImage(anim, name: name, t: now - a.animStart)
             drawAnim(ctx, anim, image: img, x: a.x, y: ay - hop, scale: s, rot: a.rot, mirror: walkMirror)
 
+            if cfg.showLabels, !a.held { drawTag(ctx, a, centerX: a.x + 4, topY: ay - hop + 5) }
+
             // subagents ride on the crab's back, so they never take extra floor space
             let showMinis = cfg.showSubagents && !a.walking && !a.held && !a.airborne && a.alt == 0
             let minis = showMinis ? a.minis : 0
@@ -469,14 +471,37 @@ final class DenView: NSView {
 
             let minX = a.x - 40
             let hitTop = min(ay - 16 * s - 8, minisTop)
-            a.hitRect = CGRect(x: minX, y: hitTop, width: 80, height: ay + 2 - hitTop)
+            a.hitRect = CGRect(x: minX, y: hitTop, width: 80, height: ay + (cfg.showLabels ? 18 : 2) - hitTop)
             let top = min(headY - 44, ay - 160)
             // ay is below `by` while a crab flies up to a higher floor, so cover both (plus the smoke trail)
-            let bottom = max(by, ay) + (a.jet ? 90 : 10)
+            let bottom = max(by, ay) + (a.jet ? 90 : 24)
             a.drawRect = CGRect(x: minX - 30, y: top, width: a.x + 110 - (minX - 30), height: bottom - top)
         }
 
         if let h = hovered, actors[h.key] != nil, !isDragging { drawTooltip(h) }
+    }
+
+    private let tagFont = NSFont(name: "Silom", size: 9) ?? .monospacedSystemFont(ofSize: 9, weight: .bold)
+
+    /// Name tag under the crab's feet: one word on the chat's color.
+    private func drawTag(_ ctx: CGContext, _ a: Actor, centerX: CGFloat, topY: CGFloat) {
+        let word = ChatTags.word(a.info)
+        let color = ChatTags.color(a.info.id)
+        let lum = (color.components ?? [1, 1, 1]).prefix(3).enumerated()
+            .reduce(CGFloat(0)) { $0 + $1.element * [0.299, 0.587, 0.114][$1.offset] }
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: tagFont, .foregroundColor: lum > 0.55 ? NSColor(white: 0.1, alpha: 1) : NSColor.white,
+        ]
+        let size = (word as NSString).size(withAttributes: attrs)
+        let r = CGRect(x: (centerX - size.width / 2 - 4).rounded(), y: topY.rounded(),
+                       width: (size.width + 8).rounded(), height: 13)
+        ctx.setFillColor(CGColor(gray: 0, alpha: 0.35))
+        ctx.fill(r.offsetBy(dx: 1, dy: 1))
+        ctx.setFillColor(color)
+        ctx.fill(r)
+        ctx.setFillColor(CGColor(gray: 0, alpha: 0.25))
+        ctx.fill(CGRect(x: r.minX, y: r.maxY - 1, width: r.width, height: 1))
+        (word as NSString).draw(at: CGPoint(x: r.minX + 4, y: r.minY + 0.5), withAttributes: attrs)
     }
 
     /// Pixel jetpack strapped to the crab's back, with a flickering flame.
@@ -733,10 +758,46 @@ final class DenView: NSView {
         } else if a.info.state == .done {
             menu.addItem(ClosureItem("Mark as seen") { [weak self] in self?.onSeen?(a.info) })
         }
+        menu.addItem(ClosureItem("Label…") { [weak self] in self?.editTag(a) })
+        let colorItem = NSMenuItem(title: "Color", action: nil, keyEquivalent: "")
+        let colors = NSMenu()
+        let current = ChatTags.colorIndex(a.info.id)
+        for (i, c) in ChatTags.colors.enumerated() {
+            let item = ClosureItem(c.name) { ChatTags.setColor(a.info.id, i) }
+            item.image = Self.swatch(Palette.c(c.hex))
+            item.state = i == current ? .on : .off
+            colors.addItem(item)
+        }
+        colorItem.submenu = colors
+        menu.addItem(colorItem)
         menu.addItem(ClosureItem("Settings…") { [weak self] in self?.onSettings?() })
         menu.addItem(.separator())
         menu.addItem(ClosureItem("Remove") { [weak self] in self?.onRemove?(a.info) })
         NSMenu.popUpContextMenu(menu, with: event, for: self)
+    }
+
+    private static func swatch(_ color: CGColor) -> NSImage {
+        NSImage(size: NSSize(width: 12, height: 12), flipped: false) { r in
+            NSColor(cgColor: color)?.setFill()
+            NSBezierPath(rect: r.insetBy(dx: 1, dy: 1)).fill()
+            return true
+        }
+    }
+
+    private func editTag(_ a: Actor) {
+        let alert = NSAlert()
+        alert.messageText = "Label for this chat"
+        alert.informativeText = String(a.info.name.prefix(80)) + "\n\nLeave empty to pick a word from the title."
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 220, height: 24))
+        field.stringValue = ChatTags.word(a.info)
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate(ignoringOtherApps: true)
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let w = field.stringValue.trimmingCharacters(in: .whitespaces)
+        ChatTags.setWord(a.info.id, w.isEmpty ? nil : String(w.prefix(12)))
     }
 
 }

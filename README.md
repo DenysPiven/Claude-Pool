@@ -4,7 +4,7 @@
 
 <p align="center"><img src="docs/demo.gif" width="820" alt="Claude-Pool crabs working, asking, finishing, flying and growing"></p>
 
-**Typing while working · subagents on its back · `?` for questions · `done!` when finished · meditating on background tasks · asleep when seen · hover to see the chat · click to open it · drag & throw (parachute home) · jetpack between corners · floors of crabs · any corner, size, spacing, opacity · only on the desktop where Claude is open · hidden during fullscreen video in Claude**
+**Typing while working · subagents on its back · `?` for questions · `done!` when finished · meditating on background tasks · asleep when seen · a one-word label in its own color per chat · hover to see the chat · click to open it · drag & throw (parachute home) · jetpack between corners · floors of crabs · any corner, size, spacing, opacity · only on the desktop where Claude is open · hidden during fullscreen video in Claude**
 
 Every chat in the Claude desktop app (Code tab) or the Claude Code CLI gets its own crab.
 At a glance you see which chats are working, which one is waiting for your answer,
@@ -63,6 +63,7 @@ Menu bar crab → **Settings…** (or right-click any crab):
 - Show subagents, bubbles, floor shelves
 - Only on the desktop where Claude is open
 - Show idle chats that never finished a task
+- Show chat labels (word + color); right-click a crab to rename its label or change its color
 - Hide during fullscreen video in Claude (needs Accessibility permission)
 - Launch at login
 - Install / remove the Claude Code hooks
