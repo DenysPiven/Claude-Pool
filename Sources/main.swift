@@ -60,6 +60,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.scheduleRelocate(after: 0)
         }
 
+        DistributedNotificationCenter.default().addObserver(forName: Screensaver.request, object: nil, queue: .main) { _ in
+            Screensaver.start()
+        }
+
         refresh(force: true)
         let timer = Timer(timeInterval: 1.0 / 24, repeats: true) { [weak self] _ in self?.frame() }
         RunLoop.main.add(timer, forMode: .common)
@@ -288,6 +292,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !HookInstaller.isInstalled() {
             menu.addItem(ClosureItem("⚠︎ Hooks not installed — open Settings") { SettingsWindow.show() })
         }
+        menu.addItem(ClosureItem("Screensaver") { Screensaver.start() })
         menu.addItem(ClosureItem("Settings…", key: ",") { SettingsWindow.show() })
         menu.addItem(ClosureItem("Open sync folder") {
             Paths.ensure(Paths.syncDir)
@@ -317,6 +322,11 @@ if args.count > 1 {
         SpriteLibrary.load()
         print("original:", SpriteLibrary.usingOriginal)
         for (k, v) in SpriteLibrary.anims.sorted(by: { $0.key < $1.key }) { print(k, v.w, v.h, v.frames.count, v.ax, v.ay, v.top) }
+        exit(0)
+    case "screensaver":
+        // handled by the running menu-bar app
+        DistributedNotificationCenter.default().postNotificationName(Screensaver.request, object: nil,
+                                                                     userInfo: nil, deliverImmediately: true)
         exit(0)
     case "dump":
         let c = Collector()

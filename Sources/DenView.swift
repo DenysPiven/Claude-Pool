@@ -429,8 +429,8 @@ final class DenView: NSView {
             ctx.fillEllipse(in: CGRect(x: a.x - 34 * shadowK, y: by - 3, width: 68 * shadowK, height: 6))
 
             let walkMirror = name == "CrabWalking" ? false : (name == "Excited" && a.vx < 0)
-            if a.chute { drawParachute(ctx, x: a.x, y: ay - 16 * s, rot: a.rot) }
-            if a.jet { drawJetpack(ctx, x: a.x, feetY: ay - hop, now: now) }
+            if a.chute { Self.drawParachute(ctx, x: a.x, y: ay - 16 * s, rot: a.rot) }
+            if a.jet { Self.drawJetpack(ctx, x: a.x, feetY: ay - hop, now: now) }
             let img = frameImage(anim, name: name, t: now - a.animStart)
             drawAnim(ctx, anim, image: img, x: a.x, y: ay - hop, scale: s, rot: a.rot, mirror: walkMirror)
 
@@ -505,8 +505,7 @@ final class DenView: NSView {
     }
 
     /// Pixel jetpack strapped to the crab's back, with a flickering flame.
-    private func drawJetpack(_ ctx: CGContext, x: CGFloat, feetY: CGFloat, now: Double) {
-        let p = Self.s
+    static func drawJetpack(_ ctx: CGContext, x: CGFloat, feetY: CGFloat, now: Double, p: CGFloat = DenView.s) {
         let left = x - 11 * p, top = feetY - 13 * p
         ctx.setFillColor(CGColor(srgbRed: 0.42, green: 0.45, blue: 0.5, alpha: 1))
         ctx.fill(CGRect(x: left, y: top, width: 4 * p, height: 8 * p))
@@ -532,8 +531,7 @@ final class DenView: NSView {
 
     /// Pixel parachute: striped canopy with strings down to the crab's arms.
     /// (x, y) is the top of the crab's body.
-    private func drawParachute(_ ctx: CGContext, x: CGFloat, y: CGFloat, rot: CGFloat) {
-        let p = Self.s
+    static func drawParachute(_ ctx: CGContext, x: CGFloat, y: CGFloat, rot: CGFloat, p: CGFloat = DenView.s) {
         let coral = CGColor(srgbRed: 0.78, green: 0.38, blue: 0.25, alpha: 1)
         let cream = CGColor(srgbRed: 0.92, green: 0.86, blue: 0.73, alpha: 1)
         let rope = CGColor(gray: 0.55, alpha: 1)
