@@ -61,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         DistributedNotificationCenter.default().addObserver(forName: Screensaver.request, object: nil, queue: .main) { _ in
-            Screensaver.start()
+            Screensaver.toggle()
         }
 
         refresh(force: true)
@@ -292,7 +292,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !HookInstaller.isInstalled() {
             menu.addItem(ClosureItem("⚠︎ Hooks not installed — open Settings") { SettingsWindow.show() })
         }
-        menu.addItem(ClosureItem("Screensaver") { Screensaver.start() })
+        let saver = ClosureItem("Screensaver") { Screensaver.toggle() }
+        saver.state = Screensaver.isRunning ? .on : .off
+        menu.addItem(saver)
         menu.addItem(ClosureItem("Settings…", key: ",") { SettingsWindow.show() })
         menu.addItem(ClosureItem("Open sync folder") {
             Paths.ensure(Paths.syncDir)

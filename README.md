@@ -97,7 +97,7 @@ on separate floors. To use another shared folder (Dropbox, a network share…), 
 
 ```bash
 ~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool dump             # print what it sees
-~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool screensaver      # start the screensaver
+~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool screensaver      # turn the screensaver on/off
 ~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool install-hooks
 ~/Applications/Claude-Pool.app/Contents/MacOS/Claude-Pool uninstall-hooks
 ```

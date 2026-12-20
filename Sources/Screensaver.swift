@@ -1,35 +1,34 @@
 import AppKit
 
 /// Crabs over your own desktop: a crowd of them wandering, dancing, flying on jetpacks and
-/// drifting down on parachutes. Any key, click or real mouse move ends it.
+/// drifting down on parachutes. Toggled from the menu or `Claude-Pool screensaver`.
 enum Screensaver {
     static let request = Notification.Name("com.local.claudepool.screensaver")
     private static var windows: [NSWindow] = []
     private static var timer: Timer?
-    private static var monitors: [Any] = []
-    private static var startedAt = 0.0
-    private static var startMouse = NSPoint.zero
 
+    static var isRunning: Bool { !windows.isEmpty }
+
+    static func toggle() { isRunning ? stop() : start() }
+
+    /// Runs until turned off again: the crabs are click-through, so you keep working under them.
     static func start() {
         guard windows.isEmpty else { return }
         if SpriteLibrary.anims.isEmpty { SpriteLibrary.load() }
-        startedAt = Date().timeIntervalSince1970
-        startMouse = NSEvent.mouseLocation
         for screen in NSScreen.screens {
-            let w = SaverWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            let w = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
             w.level = .screenSaver
             w.backgroundColor = .clear
             w.isOpaque = false
             w.hasShadow = false
-            w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+            w.ignoresMouseEvents = true
+            w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
             w.contentView = SaverView(frame: NSRect(origin: .zero, size: screen.frame.size))
             w.setFrame(screen.frame, display: false)
             w.alphaValue = 0
-            w.makeKeyAndOrderFront(nil)
+            w.orderFrontRegardless()
             windows.append(w)
         }
-        NSApp.activate(ignoringOtherApps: true)
-        NSCursor.hide()
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.6
             for w in windows { w.animator().alphaValue = 1 }
@@ -39,27 +38,13 @@ enum Screensaver {
         }
         RunLoop.main.add(t, forMode: .common)
         timer = t
-        let stopper: (NSEvent) -> Void = { e in
-            if e.type == .mouseMoved {
-                // ignore jitter and the first second
-                guard Date().timeIntervalSince1970 - startedAt > 1 else { return }
-                let m = NSEvent.mouseLocation
-                guard hypot(m.x - startMouse.x, m.y - startMouse.y) > 60 else { return }
-            }
-            stop()
-        }
-        let mask: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown, .mouseMoved, .scrollWheel]
-        if let m = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { stopper($0); return nil }) { monitors.append(m) }
-        if let m = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: stopper) { monitors.append(m) }
     }
 
     static func stop() {
         guard !windows.isEmpty else { return }
         timer?.invalidate(); timer = nil
-        monitors.forEach(NSEvent.removeMonitor); monitors = []
         let closing = windows
         windows = []
-        NSCursor.unhide()
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.35
             for w in closing { w.animator().alphaValue = 0 }
@@ -67,10 +52,6 @@ enum Screensaver {
             for w in closing { w.orderOut(nil) }
         })
     }
-}
-
-private final class SaverWindow: NSWindow {
-    override var canBecomeKey: Bool { true }
 }
 
 private final class SaverView: NSView {
