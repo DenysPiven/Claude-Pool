@@ -1,6 +1,6 @@
 import AppKit
 
-/// Full-screen "aquarium": a crowd of crabs wandering, dancing, flying on jetpacks and
+/// Crabs over your own desktop: a crowd of them wandering, dancing, flying on jetpacks and
 /// drifting down on parachutes. Any key, click or real mouse move ends it.
 enum Screensaver {
     static let request = Notification.Name("com.local.claudepool.screensaver")
@@ -18,8 +18,9 @@ enum Screensaver {
         for screen in NSScreen.screens {
             let w = SaverWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
             w.level = .screenSaver
-            w.backgroundColor = .black
-            w.isOpaque = true
+            w.backgroundColor = .clear
+            w.isOpaque = false
+            w.hasShadow = false
             w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             w.contentView = SaverView(frame: NSRect(origin: .zero, size: screen.frame.size))
             w.setFrame(screen.frame, display: false)
@@ -91,10 +92,7 @@ private final class SaverView: NSView {
         var phase = Double.random(in: 0...10)
     }
 
-    private struct Bubble { var x: CGFloat; var y: CGFloat; var r: CGFloat; var v: CGFloat; var phase: Double }
-
     private var crabs: [Crab] = []
-    private var bubbles: [Bubble] = []
     private var last = Date().timeIntervalSince1970
     private let acts = ["Waving", "DancingHappy", "Hula", "BreakDancing", "Laptop", "Sleeping", "Meditating",
                         "Thinking", "Lightbulb", "LookingAround", "Swaying", "Confetti", "Excited", "Jumping",
@@ -120,10 +118,6 @@ private final class SaverView: NSView {
                 pickGround(c, now: now)
             }
             crabs.append(c)
-        }
-        for _ in 0..<40 {
-            bubbles.append(Bubble(x: .random(in: 0...frame.width), y: .random(in: 0...frame.height),
-                                  r: .random(in: 1.5...5), v: .random(in: 12...40), phase: .random(in: 0...6)))
         }
     }
 
@@ -201,34 +195,17 @@ private final class SaverView: NSView {
                 }
             }
         }
-        for i in bubbles.indices {
-            bubbles[i].y -= bubbles[i].v * dt
-            if bubbles[i].y < -10 { bubbles[i].y = bounds.height + 10; bubbles[i].x = .random(in: 0...w) }
-        }
         needsDisplay = true
     }
 
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         let now = Date().timeIntervalSince1970
-        let space = CGColorSpace(name: CGColorSpace.sRGB)!
-        let bg = CGGradient(colorsSpace: space, colors: [Palette.c(0x07131F), Palette.c(0x0E3442), Palette.c(0x1B5A63)] as CFArray,
-                            locations: [0, 0.6, 1])!
-        ctx.drawLinearGradient(bg, start: .zero, end: CGPoint(x: 0, y: bounds.height), options: [])
-        // soft light from above
-        let glow = CGGradient(colorsSpace: space, colors: [Palette.c(0x7FD6D0, 0.16), Palette.c(0x7FD6D0, 0)] as CFArray,
-                              locations: [0, 1])!
-        ctx.drawRadialGradient(glow, startCenter: CGPoint(x: bounds.width * 0.3, y: 0), startRadius: 0,
-                               endCenter: CGPoint(x: bounds.width * 0.3, y: 0), endRadius: bounds.width * 0.7, options: [])
-        for b in bubbles {
-            let x = b.x + CGFloat(sin(now * 1.2 + b.phase)) * 6
-            ctx.setFillColor(CGColor(gray: 1, alpha: 0.12))
-            ctx.fill(CGRect(x: x.rounded(), y: b.y.rounded(), width: b.r.rounded() + 1, height: b.r.rounded() + 1))
-        }
+        ctx.clear(dirtyRect)
         ctx.interpolationQuality = .none
         for c in crabs.sorted(by: { $0.p < $1.p }) {
             ctx.saveGState()
-            ctx.setAlpha(0.55 + 0.45 * min(1, (c.p - 1.8) / 3.4))
+            ctx.setAlpha(0.75 + 0.25 * min(1, (c.p - 1.8) / 3.4))
             if c.mode != .jet && c.mode != .chute || c.ground - c.y < 200 {
                 let k = max(0.3, 1 - (c.ground - c.y) / 300)
                 ctx.setFillColor(CGColor(gray: 0, alpha: 0.25 * k))
