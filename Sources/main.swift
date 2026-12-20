@@ -1,6 +1,11 @@
 import AppKit
 import IOKit.pwr_mgt
 
+// Private WindowServer calls: the active Space and its type (4 = fullscreen).
+@_silgen_name("CGSMainConnectionID") func CGSMainConnectionID() -> Int32
+@_silgen_name("CGSGetActiveSpace") func CGSGetActiveSpace(_ cid: Int32) -> UInt64
+@_silgen_name("CGSSpaceGetType") func CGSSpaceGetType(_ cid: Int32, _ space: UInt64) -> Int32
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var panel: NSPanel!
     private var den: DenView!
@@ -77,21 +82,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// True when a Claude window fills a whole display (fullscreen video or fullscreen app) on the visible Space.
+    /// True when the visible desktop is a fullscreen Space with a Claude window on it
+    /// (fullscreen video or fullscreen app). Window size alone can't tell: on notched
+    /// MacBooks a fullscreen window stops below the notch, like a maximized one.
     static func claudeFullscreen() -> Bool {
+        let cid = CGSMainConnectionID()
+        guard CGSSpaceGetType(cid, CGSGetActiveSpace(cid)) == 4 else { return false }
         let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: "com.anthropic.claudefordesktop")
             .map { $0.processIdentifier })
         guard !pids.isEmpty,
               let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
                 as? [[String: Any]] else { return false }
-        let sizes = NSScreen.screens.map { $0.frame.size }
-        for w in list {
-            guard let pid = w[kCGWindowOwnerPID as String] as? pid_t, pids.contains(pid),
-                  let b = w[kCGWindowBounds as String] as? [String: CGFloat],
-                  let width = b["Width"], let height = b["Height"] else { continue }
-            if sizes.contains(where: { abs($0.width - width) < 2 && abs($0.height - height) < 2 }) { return true }
+        return list.contains { w in
+            guard let pid = w[kCGWindowOwnerPID as String] as? pid_t else { return false }
+            return pids.contains(pid) && (w[kCGWindowLayer as String] as? Int) == 0
         }
-        return false
     }
 
     /// True while Claude keeps the display awake for a playing video (Chromium's "Video Wake Lock").
