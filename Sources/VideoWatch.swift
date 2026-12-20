@@ -14,7 +14,7 @@ enum VideoWatch {
 
     static func claudeVideoFullscreen() -> Bool {
         guard let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier == bundleID,
-              AXIsProcessTrusted() else { return false }
+              AXIsProcessTrusted() else { current = nil; return false }
         let pid = front.processIdentifier
         let app = AXUIElementCreateApplication(pid)
         if !enabledPids.contains(pid) {
@@ -23,13 +23,21 @@ enum VideoWatch {
             enabledPids.insert(pid)
         }
         guard let window = attr(app, kAXFocusedWindowAttribute) as! AXUIElement?,
-              let page = findWebArea(window, depth: 0) else { return false }
+              let page = findWebArea(window, depth: 0) else { current = nil; return false }
         let kids = children(page)
         guard kids.count == 1, let video = kids.first,
               abs(size(video).width - size(page).width) < 4,
-              abs(size(video).height - size(page).height) < 4 else { return false }
-        return hasExitFullscreen(video, depth: 0)
+              abs(size(video).height - size(page).height) < 4 else { current = nil; return false }
+        // The player hides its controls (and the button) when the mouse rests, so the
+        // button is needed only to recognise the element; after that it is tracked as is.
+        if let c = current, CFEqual(c, video) { return true }
+        if hasExitFullscreen(video, depth: 0) { current = video; return true }
+        current = nil
+        return false
     }
+
+    /// The element shown fullscreen, once recognised.
+    private static var current: AXUIElement?
 
     private static func attr(_ e: AXUIElement, _ name: String) -> AnyObject? {
         var v: AnyObject?
