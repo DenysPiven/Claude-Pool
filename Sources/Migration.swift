@@ -69,12 +69,7 @@ enum Migration {
                 for (k, v) in old where new[k] == nil { new[k] = v }
                 if let d = try? JSONSerialization.data(withJSONObject: new) { try? d.write(to: b) }
             } else if name == "host-id" {
-                // Keep the old id so other Macs still recognize this one, and drop the
-                // snapshot published under the temporary id, or this Mac shows up twice.
-                if let tmp = try? String(contentsOf: b, encoding: .utf8) {
-                    let id = tmp.trimmingCharacters(in: .whitespacesAndNewlines)
-                    try? fm.removeItem(at: Paths.syncDir.appendingPathComponent(id + ".json"))
-                }
+                // Keep the old id.
                 try? fm.removeItem(at: b)
                 try? fm.moveItem(at: a, to: b)
             }
