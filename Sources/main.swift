@@ -77,6 +77,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// True when a Claude window fills a whole display (fullscreen video or fullscreen app) on the visible Space.
+    static func claudeFullscreen() -> Bool {
+        let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: "com.anthropic.claudefordesktop")
+            .map { $0.processIdentifier })
+        guard !pids.isEmpty,
+              let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]] else { return false }
+        let sizes = NSScreen.screens.map { $0.frame.size }
+        for w in list {
+            guard let pid = w[kCGWindowOwnerPID as String] as? pid_t, pids.contains(pid),
+                  let b = w[kCGWindowBounds as String] as? [String: CGFloat],
+                  let width = b["Width"], let height = b["Height"] else { continue }
+            if sizes.contains(where: { abs($0.width - width) < 2 && abs($0.height - height) < 2 }) { return true }
+        }
+        return false
+    }
+
     /// True while Claude keeps the display awake for a playing video (Chromium's "Video Wake Lock").
     static func claudePlaysVideo() -> Bool {
         let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: "com.anthropic.claudefordesktop")
@@ -173,9 +190,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastTick = now
         if now - lastCollect >= 1 { refresh(force: false) }
 
-        if now - lastVideoCheck >= 1 {
+        if now - lastVideoCheck >= 0.5 {
             lastVideoCheck = now
-            let playing = Settings.shared.hideDuringVideo && Self.claudePlaysVideo()
+            let playing = Self.claudeFullscreen() || (Settings.shared.hideDuringVideo && Self.claudePlaysVideo())
             if playing != videoHidden { videoHidden = playing; applyAlpha(animated: true) }
         }
 
