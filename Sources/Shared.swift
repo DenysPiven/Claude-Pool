@@ -16,21 +16,6 @@ enum Paths {
     static let claudeSettings = home.appendingPathComponent(".claude/settings.json")
     static let launchAgent = home.appendingPathComponent("Library/LaunchAgents/com.local.claudepool.plist")
 
-    /// Shared folder every machine writes its snapshot to. iCloud Drive by default,
-    /// override with {"syncDir": "..."} in ~/.claudepool/config.json.
-    static let syncDir: URL = {
-        if let d = try? Data(contentsOf: configFile),
-           let o = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
-           let s = o["syncDir"] as? String, !s.isEmpty {
-            return URL(fileURLWithPath: (s as NSString).expandingTildeInPath, isDirectory: true)
-        }
-        let icloud = home.appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
-        if FileManager.default.fileExists(atPath: icloud.path) {
-            return icloud.appendingPathComponent("Claude-Pool", isDirectory: true)
-        }
-        return base.appendingPathComponent("sync", isDirectory: true)
-    }()
-
     static func ensure(_ u: URL) {
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
     }

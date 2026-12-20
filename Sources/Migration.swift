@@ -37,14 +37,6 @@ enum Migration {
             LaunchAgent.set(true)
         }
 
-        // Sync folder in iCloud Drive.
-        for name in ["Claudepool", "Tidepool"] {
-            let oldSync = Paths.syncDir.deletingLastPathComponent().appendingPathComponent(name, isDirectory: true)
-            if fm.fileExists(atPath: oldSync.path), !fm.fileExists(atPath: Paths.syncDir.path) {
-                try? fm.moveItem(at: oldSync, to: Paths.syncDir)
-            }
-        }
-
         // Hooks still pointing at the old app.
         if HookInstaller.hasLegacy() {
             try? HookInstaller.install(exe: Bundle.main.executablePath ?? "")

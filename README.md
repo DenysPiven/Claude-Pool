@@ -82,17 +82,6 @@ Menu bar crab → **Settings…** (or right-click any crab):
   The app ships no sprite data (the GIF in `docs/` is a screen recording); if the Claude app is missing, a simple built-in crab is drawn instead.
 - **Private.** Everything stays on your Mac. No network, no analytics.
 
-### Several Macs (optional)
-
-Each Mac writes a snapshot of its crabs to a sync folder — by default
-`iCloud Drive/Claude-Pool`. Macs on the same iCloud account then show each other's crabs
-on separate floors. To use another shared folder (Dropbox, a network share…), create
-`~/.claudepool/config.json`:
-
-```json
-{ "syncDir": "/path/to/shared/folder", "machineName": "Studio" }
-```
-
 ### Command line
 
 ```bash

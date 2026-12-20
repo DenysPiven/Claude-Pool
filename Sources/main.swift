@@ -5,11 +5,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var den: DenView!
     private var statusItem: NSStatusItem!
     private let collector = Collector()
-    private var remote: [HostSnapshot] = []
     private var current: [CrabInfo] = []
     private var lastTick = Date().timeIntervalSince1970
     private var lastCollect = 0.0
-    private var lastRemote = 0.0
     private var crabsVisible = true
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -185,22 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func refresh(force: Bool) {
         let now = Date().timeIntervalSince1970
         lastCollect = now
-        let local = collector.collectLocal()
-        collector.publish(local)
-        if force || now - lastRemote >= 3 {
-            remote = collector.readRemote()
-            lastRemote = now
-        }
-        var all = local
-        for snap in remote {
-            for var c in snap.crabs {
-                if c.state == .done, let a = collector.acks[c.id], a >= c.since {
-                    c.state = .idle
-                }
-                c.hostName = snap.hostName
-                all.append(c)
-            }
-        }
+        var all = collector.collectLocal()
         all.removeAll { collector.isRemoved($0) }
         current = all
         den.setCrabs(crabsVisible ? all : [], localHost: collector.hostId)
@@ -331,7 +314,6 @@ if args.count > 1 {
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted]
         print(String(data: try! enc.encode(c.collectLocal()), encoding: .utf8)!)
-        print("sync dir:", Paths.syncDir.path)
         exit(0)
     default:
         break

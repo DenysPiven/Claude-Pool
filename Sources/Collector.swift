@@ -26,8 +26,6 @@ final class Collector {
 
     private(set) var acks: [String: Double] = [:]
     private var seenBusy = Set<String>()
-    private var lastPublished: Data?
-    private var lastPublishAt: Double = 0
     private var lastPrune: Double = 0
 
     init() {
@@ -231,40 +229,5 @@ final class Collector {
         }
         saveKept()
         return out.sorted { $0.id < $1.id }
-    }
-
-    // MARK: Sync
-
-    func publish(_ crabs: [CrabInfo]) {
-        let now = Date().timeIntervalSince1970
-        let key = try? JSONEncoder().encode(crabs)
-        if key == lastPublished, now - lastPublishAt < 60 { return }
-        let snap = HostSnapshot(host: hostId, hostName: hostName, updatedAt: now, crabs: crabs)
-        guard let d = try? JSONEncoder().encode(snap) else { return }
-        Paths.ensure(Paths.syncDir)
-        if (try? d.write(to: Paths.syncDir.appendingPathComponent(hostId + ".json"), options: .atomic)) != nil {
-            lastPublished = key
-            lastPublishAt = now
-        }
-    }
-
-    func readRemote() -> [HostSnapshot] {
-        let fm = FileManager.default
-        let now = Date().timeIntervalSince1970
-        guard let files = try? fm.contentsOfDirectory(at: Paths.syncDir, includingPropertiesForKeys: nil) else { return [] }
-        var out: [HostSnapshot] = []
-        for f in files {
-            let name = f.lastPathComponent
-            if name.hasSuffix(".icloud") {
-                try? fm.startDownloadingUbiquitousItem(at: f)
-                continue
-            }
-            guard f.pathExtension == "json", name != hostId + ".json",
-                  let d = try? Data(contentsOf: f),
-                  let s = try? JSONDecoder().decode(HostSnapshot.self, from: d),
-                  now - s.updatedAt < 300 else { continue }
-            out.append(s)
-        }
-        return out.sorted { $0.hostName < $1.hostName }
     }
 }
