@@ -296,10 +296,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         saver.state = Screensaver.isRunning ? .on : .off
         menu.addItem(saver)
         menu.addItem(ClosureItem("Settings…", key: ",") { SettingsWindow.show() })
-        menu.addItem(ClosureItem("Open sync folder") {
-            Paths.ensure(Paths.syncDir)
-            NSWorkspace.shared.open(Paths.syncDir)
-        })
         menu.addItem(.separator())
         menu.addItem(ClosureItem("Quit Claude-Pool", key: "q") { NSApp.terminate(nil) })
     }
