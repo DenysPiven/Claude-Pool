@@ -1,10 +1,4 @@
 import AppKit
-import IOKit.pwr_mgt
-
-// Private WindowServer calls: the active Space and its type (4 = fullscreen).
-@_silgen_name("CGSMainConnectionID") func CGSMainConnectionID() -> Int32
-@_silgen_name("CGSGetActiveSpace") func CGSGetActiveSpace(_ cid: Int32) -> UInt64
-@_silgen_name("CGSSpaceGetType") func CGSSpaceGetType(_ cid: Int32, _ space: UInt64) -> Int32
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var panel: NSPanel!
@@ -20,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         SpriteLibrary.load()
+        if Settings.shared.hideDuringVideo { VideoWatch.askPermission() }
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -80,37 +75,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ctx.duration = 0.35
             panel.animator().alphaValue = target
         }
-    }
-
-    /// True when the visible desktop is a fullscreen Space with a Claude window on it
-    /// (fullscreen video or fullscreen app). Window size alone can't tell: on notched
-    /// MacBooks a fullscreen window stops below the notch, like a maximized one.
-    static func claudeFullscreen() -> Bool {
-        let cid = CGSMainConnectionID()
-        guard CGSSpaceGetType(cid, CGSGetActiveSpace(cid)) == 4 else { return false }
-        let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: "com.anthropic.claudefordesktop")
-            .map { $0.processIdentifier })
-        guard !pids.isEmpty,
-              let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-                as? [[String: Any]] else { return false }
-        return list.contains { w in
-            guard let pid = w[kCGWindowOwnerPID as String] as? pid_t else { return false }
-            return pids.contains(pid) && (w[kCGWindowLayer as String] as? Int) == 0
-        }
-    }
-
-    /// True while Claude keeps the display awake for a playing video (Chromium's "Video Wake Lock").
-    static func claudePlaysVideo() -> Bool {
-        let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: "com.anthropic.claudefordesktop")
-            .map { Int($0.processIdentifier) })
-        guard !pids.isEmpty else { return false }
-        var raw: Unmanaged<CFDictionary>?
-        guard IOPMCopyAssertionsByProcess(&raw) == kIOReturnSuccess,
-              let dict = raw?.takeRetainedValue() as? [NSNumber: [[String: Any]]] else { return false }
-        for (pid, list) in dict where pids.contains(pid.intValue) {
-            for a in list where (a["AssertionTrueType"] as? String) == "PreventUserIdleDisplaySleep" { return true }
-        }
-        return false
     }
 
     private var currentScreen: NSScreen?
@@ -197,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         if now - lastVideoCheck >= 0.5 {
             lastVideoCheck = now
-            let playing = Self.claudeFullscreen() || (Settings.shared.hideDuringVideo && Self.claudePlaysVideo())
+            let playing = Settings.shared.hideDuringVideo && VideoWatch.claudeVideoFullscreen()
             if playing != videoHidden { videoHidden = playing; applyAlpha(animated: true) }
         }
 
